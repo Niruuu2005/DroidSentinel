@@ -1,0 +1,259 @@
+# Risk Scoring Engine Rules
+# ─────────────────────────────────────────────────────────────────────────────
+# Each rule has:
+#   name        - unique identifier
+#   category    - scoring bucket (permissions | components | code | network | obfuscation | impersonation)
+#   description - human-readable description
+#   weight      - raw score contribution when matched
+#
+# Category caps (enforced by the scoring engine):
+#   permissions   → max 20
+#   components    → max 15
+#   code          → max 25
+#   network       → max 20
+#   obfuscation   → max 10
+#   impersonation → max 10
+# Total max: 100  →  severity bands defined in severity_bands section
+
+rules:
+
+  # ── Permissions (Sprints 17-19 data → Sprint 32) ──────────────────────────
+
+  - name: perm_read_sms
+    category: permissions
+    description: "App requests READ_SMS — can silently harvest incoming OTP messages."
+    weight: 8
+
+  - name: perm_receive_sms
+    category: permissions
+    description: "App requests RECEIVE_SMS — receives SMS events in real-time."
+    weight: 8
+
+  - name: perm_bind_accessibility
+    category: permissions
+    description: "App requests BIND_ACCESSIBILITY_SERVICE — can simulate clicks and read screen content."
+    weight: 10
+
+  - name: perm_send_sms
+    category: permissions
+    description: "App requests SEND_SMS — can dispatch texts to premium numbers or forward OTPs."
+    weight: 6
+
+  - name: perm_system_alert_window
+    category: permissions
+    description: "App requests SYSTEM_ALERT_WINDOW — overlay phishing attacks."
+    weight: 6
+
+  - name: perm_record_audio
+    category: permissions
+    description: "App requests RECORD_AUDIO — potential spyware microphone recording."
+    weight: 5
+
+  - name: perm_camera
+    category: permissions
+    description: "App requests CAMERA — can capture screen or environment photos."
+    weight: 4
+
+  - name: perm_request_install_packages
+    category: permissions
+    description: "App requests REQUEST_INSTALL_PACKAGES — can silently install secondary payloads."
+    weight: 7
+
+  - name: perm_notification_listener
+    category: permissions
+    description: "App requests BIND_NOTIFICATION_LISTENER_SERVICE — can read all notification content."
+    weight: 6
+
+  - name: perm_read_contacts
+    category: permissions
+    description: "App requests READ_CONTACTS — can exfiltrate contact lists."
+    weight: 3
+
+  - name: perm_call_phone
+    category: permissions
+    description: "App requests CALL_PHONE — can silently initiate calls."
+    weight: 3
+
+  - name: perm_read_phone_state
+    category: permissions
+    description: "App requests READ_PHONE_STATE — can harvest IMEI and device identifiers."
+    weight: 3
+
+  - name: perm_fine_location
+    category: permissions
+    description: "App requests ACCESS_FINE_LOCATION — precise GPS tracking."
+    weight: 3
+
+  - name: perm_query_all_packages
+    category: permissions
+    description: "App requests QUERY_ALL_PACKAGES — can enumerate installed apps for overlay targeting."
+    weight: 4
+
+  - name: perm_write_storage
+    category: permissions
+    description: "App requests WRITE_EXTERNAL_STORAGE — can write files to shared storage."
+    weight: 2
+
+  # ── Components (Sprint 33) ─────────────────────────────────────────────────
+
+  - name: comp_exported_activity
+    category: components
+    description: "Activity is exported without permission — hijackable by third-party apps."
+    weight: 3
+
+  - name: comp_exported_service
+    category: components
+    description: "Service is exported without explicit permission restriction."
+    weight: 4
+
+  - name: comp_exported_receiver
+    category: components
+    description: "Broadcast receiver is exported — can be triggered by any app."
+    weight: 3
+
+  - name: comp_sms_receiver
+    category: components
+    description: "App declares a broadcast receiver listening for SMS_RECEIVED intent."
+    weight: 8
+
+  - name: comp_boot_receiver
+    category: components
+    description: "App declares a boot receiver — persists across device restarts."
+    weight: 5
+
+  - name: comp_accessibility_service
+    category: components
+    description: "App declares an accessibility service — enables gesture injection and screen reading."
+    weight: 10
+
+  # ── Code / API Behavior (Sprint 34) ───────────────────────────────────────
+
+  - name: code_send_sms_api
+    category: code
+    description: "DEX strings include sendTextMessage — direct SMS dispatching call."
+    weight: 8
+
+  - name: code_accessibility_api
+    category: code
+    description: "DEX strings include AccessibilityService / onAccessibilityEvent."
+    weight: 8
+
+  - name: code_dex_classloader
+    category: code
+    description: "DEX strings include DexClassLoader — dynamic code loading detected."
+    weight: 7
+
+  - name: code_clipboard_harvest
+    category: code
+    description: "DEX strings include ClipboardManager — clipboard content harvesting."
+    weight: 4
+
+  - name: code_device_admin
+    category: code
+    description: "DEX strings include DevicePolicyManager — device admin API usage."
+    weight: 6
+
+  - name: code_runtime_exec
+    category: code
+    description: "DEX strings include Runtime.exec — shell command execution."
+    weight: 7
+
+  - name: code_camera_record
+    category: code
+    description: "DEX strings include MediaRecorder — stealthy audio/video capture."
+    weight: 5
+
+  - name: code_contact_exfil
+    category: code
+    description: "DEX strings include ContactsContract — contact database access."
+    weight: 3
+
+  - name: code_overlay_api
+    category: code
+    description: "DEX strings include TYPE_SYSTEM_ALERT or TYPE_APPLICATION_OVERLAY."
+    weight: 6
+
+  - name: code_package_enum
+    category: code
+    description: "DEX strings include getInstalledPackages — target app enumeration."
+    weight: 4
+
+  # ── Network / IOC (Sprint 35) ──────────────────────────────────────────────
+
+  - name: net_c2_url
+    category: network
+    description: "Hardcoded C2/exfil URL found in DEX strings."
+    weight: 10
+
+  - name: net_suspicious_ip
+    category: network
+    description: "Hardcoded IP address found in DEX strings (potential C2 server)."
+    weight: 8
+
+  - name: net_telegram_c2
+    category: network
+    description: "Telegram bot token or t.me link found — common banking trojan C2 channel."
+    weight: 10
+
+  - name: net_suspicious_email
+    category: network
+    description: "Hardcoded email address found in DEX — possible exfiltration endpoint."
+    weight: 4
+
+  - name: net_suspicious_domain
+    category: network
+    description: "Hardcoded suspicious domain found in DEX strings."
+    weight: 6
+
+  # ── Obfuscation (Sprint 36) ────────────────────────────────────────────────
+
+  - name: obf_high_entropy
+    category: obfuscation
+    description: "Multiple high-entropy strings detected — indicates encrypted/encoded payloads."
+    weight: 7
+
+  - name: obf_short_classnames
+    category: obfuscation
+    description: "High prevalence of single/double-letter class names — code obfuscation indicator."
+    weight: 5
+
+  # ── Brand Impersonation (Sprint 36) ───────────────────────────────────────
+
+  - name: imp_bank_brand
+    category: impersonation
+    description: "Banking or payment brand keyword found in DEX strings (impersonation attempt)."
+    weight: 10
+
+severity_bands:
+  - label: "Critical"
+    min: 75
+    max: 100
+    color: "#FF1744"
+
+  - label: "High"
+    min: 50
+    max: 74
+    color: "#FF6D00"
+
+  - label: "Medium"
+    min: 25
+    max: 49
+    color: "#FFD600"
+
+  - label: "Low"
+    min: 1
+    max: 24
+    color: "#00C853"
+
+  - label: "Clean"
+    min: 0
+    max: 0
+    color: "#69F0AE"
+
+category_caps:
+  permissions: 20
+  components: 15
+  code: 25
+  network: 20
+  obfuscation: 10
+  impersonation: 10

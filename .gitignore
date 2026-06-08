@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+
+# Virtual environments
+venv/
+.venv/
+env/
+.env/
+
+# Environment variables
+.env
+*.env
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Secure sample storage (APKs — never commit malware samples)
+secure_samples/
+test_samples/
+sandbox_workspace/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Testing
+.pytest_cache/
+.hypothesis/
+htmlcov/
+.coverage
+coverage.xml
+
+# Logs
+*.log
+logs/
+
+# Frida artifacts
+src/dynamic_analysis/frida_scripts/hook_*.js
+sandbox_workspace/screenshots/
+sandbox_workspace/pcaps/
+
+# OS
+.DS_Store
+Thumbs.db
