@@ -12,7 +12,7 @@ from typing import Optional
 from src.config import settings
 from src.database import get_db, SessionLocal
 from src.init_db import init_db
-from src.models import Sample, Analysis, User, APKMetadata, Finding
+from src.models import Sample, Analysis, User, APKMetadata, Finding, SandboxJob, DynamicFinding, NetworkCapture, FridaEvent
 from src.schemas import UploadAPKResponse, UploadResponseLinks, APIResponse
 from src.utils.logging import logger
 from src.utils.exceptions import (
@@ -409,3 +409,181 @@ def get_analysis_findings(analysis_id: str, db: Session = Depends(get_db)):
         ],
     }
 
+
+# ═══════════════════════════════════════════════════════════════════════════
+# ITERATION 2: Dynamic Sandbox API Endpoints (Sprints 84-87)
+# ═══════════════════════════════════════════════════════════════════════════
+
+def _run_sandbox_pipeline(analysis_id: str, apk_path: str, package_name: str, static_score: int,
+                          profile: str, duration: int) -> None:
+    """Sprint 84: Background task running the full sandbox orchestration."""
+    from src.dynamic_analysis.sandbox_orchestrator import SandboxOrchestrator
+    db = SessionLocal()
+    try:
+        orch = SandboxOrchestrator(
+            analysis_id=analysis_id,
+            apk_path=apk_path,
+            package_name=package_name,
+            static_risk_score=static_score,
+            avd_mode="mock",
+            sandbox_profile=profile,
+            run_duration=duration,
+            db=db,
+        )
+        result = orch.run()
+        logger.info(f"Sandbox run complete for {analysis_id}: status={result.get('status')}")
+
+        # Update analysis with combined dynamic score
+        dynamic_score = result.get("dynamic_score", {})
+        analysis = db.query(Analysis).filter(Analysis.id == analysis_id).first()
+        if analysis and dynamic_score:
+            analysis.risk_score    = dynamic_score.get("combined_total", analysis.risk_score)
+            analysis.severity      = dynamic_score.get("severity", analysis.severity)
+            analysis.classification = dynamic_score.get("classification", analysis.classification)
+        db.commit()
+    except Exception as e:
+        logger.error(f"Sandbox pipeline error for {analysis_id}: {e}", exc_info=True)
+    finally:
+        db.close()
+
+
+@app.post("/api/v1/analyses/{analysis_id}/sandbox")
+def trigger_sandbox_run(
+    analysis_id: str,
+    background_tasks: BackgroundTasks,
+    profile: str = "permissive",
+    duration: int = 120,
+    db: Session = Depends(get_db)
+):
+    """Sprint 84: Trigger a dynamic sandbox analysis run for an existing analysis."""
+    analysis = db.query(Analysis).filter(Analysis.id == analysis_id).first()
+    if not analysis:
+        raise NotFoundException(message=f"Analysis ID {analysis_id} not found")
+    if analysis.status != "completed":
+        raise BadRequestException(message="Static analysis must be completed before sandbox run.")
+
+    # Get APK path from sample
+    sample = db.query(Sample).filter(Sample.id == analysis.sample_id).first()
+    apk_path = sample.storage_uri if sample else ""
+    package_name = ""
+    if analysis.metadata_rel:
+        package_name = analysis.metadata_rel.package_name
+
+    # Create sandbox job record
+    job = SandboxJob(
+        analysis_id=analysis_id,
+        status="queued",
+        avd_mode="mock",
+        sandbox_profile=profile,
+        run_duration_seconds=duration,
+    )
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+
+    background_tasks.add_task(
+        _run_sandbox_pipeline,
+        analysis_id, apk_path, package_name,
+        analysis.risk_score or 0, profile, duration
+    )
+
+    return {
+        "message": "Sandbox run queued.",
+        "job_id": job.id,
+        "analysis_id": analysis_id,
+        "profile": profile,
+        "duration_seconds": duration,
+    }
+
+
+@app.get("/api/v1/analyses/{analysis_id}/dynamic")
+def get_dynamic_results(analysis_id: str, db: Session = Depends(get_db)):
+    """Sprint 85: Return structured dynamic findings and network captures."""
+    analysis = db.query(Analysis).filter(Analysis.id == analysis_id).first()
+    if not analysis:
+        raise NotFoundException(message=f"Analysis ID {analysis_id} not found")
+
+    jobs = db.query(SandboxJob).filter(SandboxJob.analysis_id == analysis_id).all()
+    if not jobs:
+        return {"analysis_id": analysis_id, "sandbox_jobs": [], "message": "No sandbox runs found."}
+
+    latest_job = sorted(jobs, key=lambda j: j.queued_at or datetime.datetime.min, reverse=True)[0]
+
+    findings = db.query(DynamicFinding).filter(DynamicFinding.job_id == latest_job.id).all()
+    captures = db.query(NetworkCapture).filter(NetworkCapture.job_id == latest_job.id).all()
+    frida_evts = db.query(FridaEvent).filter(FridaEvent.job_id == latest_job.id).all()
+
+    return {
+        "analysis_id": analysis_id,
+        "job_id": latest_job.id,
+        "job_status": latest_job.status,
+        "avd_mode": latest_job.avd_mode,
+        "sandbox_profile": latest_job.sandbox_profile,
+        "run_duration_seconds": latest_job.actual_duration_seconds,
+        "dynamic_findings": [
+            {
+                "source": f.source,
+                "category": f.category,
+                "title": f.title,
+                "severity": f.severity,
+                "risk_contribution": f.risk_contribution,
+                "raw_evidence": f.raw_evidence,
+            }
+            for f in findings
+        ],
+        "network_connections": [
+            {
+                "proto": nc.proto,
+                "hostname": nc.hostname,
+                "dst_ip": nc.dst_ip,
+                "dst_port": nc.dst_port,
+                "url": nc.url,
+                "is_suspicious": bool(nc.is_suspicious),
+            }
+            for nc in captures
+        ],
+        "frida_events": [
+            {
+                "hook_name": fe.hook_name,
+                "hook_category": fe.hook_category,
+                "severity": fe.severity,
+                "args": fe.args_json,
+            }
+            for fe in frida_evts
+        ],
+    }
+
+
+@app.get("/api/v1/analyses/{analysis_id}/network-graph")
+def get_network_graph(analysis_id: str, db: Session = Depends(get_db)):
+    """Sprint 85: Return network connection data for graph visualisation."""
+    jobs = db.query(SandboxJob).filter(SandboxJob.analysis_id == analysis_id).all()
+    if not jobs:
+        return {"nodes": [], "edges": []}
+
+    latest_job = sorted(jobs, key=lambda j: j.queued_at or datetime.datetime.min, reverse=True)[0]
+    captures = db.query(NetworkCapture).filter(NetworkCapture.job_id == latest_job.id).all()
+
+    nodes = {}
+    edges = []
+    device_node = {"id": "device", "label": "Device", "type": "device"}
+    nodes["device"] = device_node
+
+    for nc in captures:
+        host_id = nc.hostname or nc.dst_ip or "unknown"
+        if host_id not in nodes:
+            nodes[host_id] = {
+                "id": host_id,
+                "label": host_id,
+                "type": "server",
+                "suspicious": bool(nc.is_suspicious),
+            }
+        edges.append({
+            "source": "device",
+            "target": host_id,
+            "proto": nc.proto,
+            "port": nc.dst_port,
+            "suspicious": bool(nc.is_suspicious),
+        })
+
+    return {"nodes": list(nodes.values()), "edges": edges}
