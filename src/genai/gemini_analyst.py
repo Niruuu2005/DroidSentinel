@@ -1,11 +1,12 @@
 """
-Gemini AI Analysis Module — Sprint 39-41
+Gemini AI Fraud Analysis Module — Sprint 39-41
 Sends structured static analysis findings to Google Gemini for:
-  - Executive summary generation (Sprint 41)
-  - Technical detail narrative (Sprint 41)
-  - Actionable recommendations (Sprint 41)
+  - Executive summary for fraud investigators (Sprint 41)
+  - Technical fraud-intent narrative (Sprint 41)
+  - SOC action recommendations (Sprint 41)
 
 Uses strict grounding rules to prevent hallucinated findings (Sprint 40).
+All outputs are framed around banking fraud investigation workflows.
 """
 
 import os
@@ -37,18 +38,22 @@ else:
 # ─── Sprint 40: Grounded prompt templates ────────────────────────────────────
 
 _SYSTEM_PREAMBLE = """
-You are a mobile application security analyst specialising in Android banking malware.
+You are a banking fraud investigation analyst specialising in Android APK-based fraud
+targeting Indian and international banking customers. Your role is to help bank SOC teams
+and fraud investigators understand suspicious APKs and take immediate protective action.
+
 You are provided with STRUCTURED MACHINE-GENERATED FINDINGS from a static analysis pipeline.
 
 STRICT RULES:
 1. Base ALL statements ONLY on the provided JSON findings. Do not invent, infer, or add details not present.
 2. Do NOT name specific malware families unless their name appears verbatim in the findings.
 3. Do NOT claim an app is definitively malicious — use probabilistic language ("suggests", "indicates", "may").
-4. Use plain English. Avoid jargon unless already present in the findings.
+4. Frame ALL analysis in terms of BANKING FRAUD IMPACT: what customer data is at risk, what financial
+   transactions could be compromised, and what protective actions the bank should take.
 5. Keep each section concise:
-   - Executive Summary: ≤ 120 words.
-   - Technical Narrative: ≤ 250 words, bulleted.
-   - Recommendations: ≤ 150 words, numbered action list.
+   - Executive Summary: ≤ 120 words, for fraud managers without technical background.
+   - Technical Narrative: ≤ 250 words, bulleted, for SOC analysts.
+   - SOC Recommendations: ≤ 150 words, numbered action list with urgency levels.
 """
 
 _EXECUTIVE_PROMPT = """
@@ -59,8 +64,12 @@ _EXECUTIVE_PROMPT = """
 {findings_json}
 ```
 
-Write an EXECUTIVE SUMMARY (≤ 120 words) suitable for a fraud investigator with no technical background.
-Describe what the app appears to do, the overall risk level, and the most concerning indicators.
+Write an EXECUTIVE SUMMARY (≤ 120 words) suitable for a bank fraud investigation manager
+with no technical background. Answer these three questions:
+1. What does this app appear to do to the bank's customers?
+2. What is the overall fraud risk level?
+3. What customer data or financial transactions are at risk?
+Focus on banking impact, not technical details.
 """
 
 _TECHNICAL_PROMPT = """
@@ -71,13 +80,14 @@ _TECHNICAL_PROMPT = """
 {findings_json}
 ```
 
-Write a TECHNICAL NARRATIVE (≤ 250 words) suitable for a cybersecurity analyst.
-Use bullet points to describe:
-- Suspicious manifest permissions and components
-- Dangerous API usage found in DEX bytecode
-- Network IOCs (URLs, IPs, Telegram C2) discovered
-- Obfuscation and impersonation indicators
-- Confidence and risk score justification
+Write a TECHNICAL NARRATIVE (≤ 250 words) suitable for a bank SOC analyst.
+Use bullet points to describe the FRAUD INTENT indicated by each finding:
+- OTP interception capability: SMS permissions + APIs
+- Credential harvesting: overlay, accessibility abuse, clipboard capture
+- Brand impersonation: which bank/fintech brands are targeted and how
+- C2 infrastructure: URLs, IPs, Telegram channels used for data exfiltration
+- Evasion techniques: obfuscation, dynamic code loading
+- Fraud classification justification and confidence level
 """
 
 _RECOMMENDATIONS_PROMPT = """
@@ -88,11 +98,12 @@ _RECOMMENDATIONS_PROMPT = """
 {findings_json}
 ```
 
-Write a numbered RECOMMENDATIONS list (≤ 150 words) for the fraud/cyber team.
-Focus on:
-- Immediate actions (block, report, escalate)
-- Indicators to hunt across the customer base
-- Evidence preservation steps
+Write a numbered SOC ACTION LIST (≤ 150 words) for the bank's fraud and cybersecurity team.
+Organize by urgency:
+- IMMEDIATE (within 1 hour): Block/quarantine actions, customer alerts
+- SHORT-TERM (within 24 hours): IOC hunting across customer base, domain takedown requests
+- EVIDENCE PRESERVATION: What to capture before the C2 infrastructure goes dark
+- REPORTING: CERT-In notification, law enforcement referral if applicable
 """
 
 
