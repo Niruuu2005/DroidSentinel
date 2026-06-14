@@ -201,12 +201,12 @@ class TestSensitiveAPIDetection:
 # ─── Sprint 28: Bank brand impersonation ────────────────────────────────────
 
 class TestBankImpersonation:
-    def test_sbi_keyword_detected(self):
-        payload = _printable_dex_payload("Welcome to SBI mobile banking app secure login")
+    def test_boi_keyword_detected(self):
+        payload = _printable_dex_payload("Welcome to BOI mobile banking app secure login")
         apk_path = _make_mock_apk(payload)
         try:
             result = DEXAnalyzer.analyze(apk_path)
-            assert "sbi" in result["bank_impersonation"]
+            assert "boi" in result["bank_impersonation"]
         finally:
             os.unlink(apk_path)
 
@@ -295,7 +295,7 @@ class TestFullIntegration:
             "https://panel.fraudservice.ru/gate.php?id=victim123",
             "bot9876543210:AAFakeLongBotTokenStringHere12345",
             "extends AccessibilityService onAccessibilityEvent dispatchGesture",
-            "Login to SBI Internet Banking please verify",
+            "Login to BOI Internet Banking please verify",
             "DexClassLoader loadClass execute runtime payload",
             "sendTextMessage SmsManager intercept OTP forward",
             "aB3xQ9zL1mK7wR2pT8vN5sY0cF4jG6hD",   # high entropy
@@ -314,7 +314,7 @@ class TestFullIntegration:
             assert "sendTextMessage" in result["sensitive_apis"]
 
             # Impersonation check
-            assert "sbi" in result["bank_impersonation"]
+            assert "boi" in result["bank_impersonation"]
 
             # Obfuscation check
             assert result["obfuscation"]["high_entropy_string_count"] >= 1

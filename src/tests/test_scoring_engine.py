@@ -226,7 +226,7 @@ class TestObfuscationAndImpersonationScoring:
         assert score <= 10
 
     def test_bank_impersonation_scores(self):
-        score, rules = self.calc.score_impersonation(self._dex(imp=["sbi", "upi"]))
+        score, rules = self.calc.score_impersonation(self._dex(imp=["boi", "upi"]))
         assert "imp_bank_brand" in rules
         assert score > 0
 
@@ -266,7 +266,7 @@ class TestAggregationAndSeverity:
                 "emails":        ["attacker@protonmail.com"],
                 "domains":       ["fraud.ru"]
             },
-            "bank_impersonation": ["sbi", "upi"],
+            "bank_impersonation": ["boi", "upi"],
             "obfuscation": {"high_entropy_string_count": 12, "short_class_name_count": 45, "score": 75.0}
         }
         return manifest, dex
@@ -332,7 +332,7 @@ class TestConfidenceScoring:
             {
                 "sensitive_apis": ["AccessibilityService"],
                 "iocs": {"urls": ["https://c2.evil.com"], "telegram_bots": ["bot123:tok"], "ips": [], "emails": [], "domains": []},
-                "bank_impersonation": ["sbi"],
+                "bank_impersonation": ["boi"],
                 "obfuscation": {"high_entropy_string_count": 3}
             }
         )

@@ -256,7 +256,7 @@ if "Intake" in page:
                 ["WhatsApp", "SMS", "Email", "Telegram", "Play Store", "Third-party", "Unknown"],
                 index=6
             )
-            suspected_brand = st.text_input("Suspected Impersonated Brand", placeholder="SBI, HDFC, PayTM...")
+            suspected_brand = st.text_input("Suspected Impersonated Brand", placeholder="BOI, HDFC, PayTM...")
             complaint_id = st.text_input("Complaint ID (optional)", placeholder="CMP-2024-XXXXX")
 
         if st.button("🛡️ Triage APK Now", type="primary", use_container_width=True):
@@ -318,7 +318,7 @@ if "Intake" in page:
         | 🟠 Overlay Phish | Login screen overlay + exported activities |
         | 🟡 Credential Harvest | Accessibility abuse + clipboard capture |
         | 🌐 C2 Channels | Telegram bots, hardcoded IPs, exfil URLs |
-        | 🏦 Brand Spoof | SBI, HDFC, ICICI, UPI, BHIM + 30 brands |
+        | 🏦 Brand Spoof | BOI, HDFC, ICICI, UPI, BHIM + 30 brands |
         | 🔐 Evasion | Code obfuscation, dynamic loading |
         """)
 

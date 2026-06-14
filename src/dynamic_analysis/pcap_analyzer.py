@@ -58,7 +58,7 @@ MOCK_PCAP_RECORDS = [
         "dst_port": 443,
         "url": "https://panel.fraudops.ru/gate.php",
         "method": "POST",
-        "payload_snippet": "victim=SBI_INDIA&otp=834521&imei=353000000000000",
+        "payload_snippet": "victim=BOI_INDIA&otp=834521&imei=353000000000000",
         "timestamp_offset_ms": 2400,
         "is_suspicious": 1,
     },

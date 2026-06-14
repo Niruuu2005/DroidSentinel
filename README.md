@@ -12,7 +12,7 @@
 
 ## 💡 Why DroidSentinel?
 
-Every day, banking customers receive fraudulent APKs via WhatsApp, SMS, and phishing links — fake SBI apps that steal OTPs, counterfeit UPI wallets that harvest credentials, and overlay phishing apps that mimic login screens. Bank SOC and fraud teams today lack a fast, explainable tool that can take a suspicious APK reported by a customer or detected in the wild, and **answer three questions in under a minute:**
+Every day, banking customers receive fraudulent APKs via WhatsApp, SMS, and phishing links — fake Bank of India apps that steal OTPs, counterfeit UPI wallets that harvest credentials, and overlay phishing apps that mimic login screens. Bank SOC and fraud teams today lack a fast, explainable tool that can take a suspicious APK reported by a customer or detected in the wild, and **answer three questions in under a minute:**
 
 1. **Is this APK targeting our bank's customers?**
 2. **What specific fraud technique does it use?**
@@ -44,8 +44,8 @@ Unlike generic malware scanners, DroidSentinel is purpose-built for the **bankin
 DroidSentinel is laser-focused on the three most damaging APK fraud patterns targeting Indian banking customers:
 
 ### 1. 🔴 Fake Banking App Detection
-A customer reports receiving a "SBI KYC Update" APK via WhatsApp. DroidSentinel:
-- Detects SBI/HDFC/ICICI brand impersonation keywords in DEX strings
+A customer reports receiving a "Bank of India KYC Update" APK via WhatsApp. DroidSentinel:
+- Detects BOI/HDFC/ICICI brand impersonation keywords in DEX strings
 - Identifies overlay phishing components (`SYSTEM_ALERT_WINDOW`, exported activities)
 - Flags credential-harvesting APIs and C2 communication channels
 - **Verdict:** `Banking Trojan` → Severity `Critical` → **Immediate block & customer alert**
@@ -101,7 +101,7 @@ Every score is **traceable to specific rules and evidence** — no black boxes:
 | Code/APIs | 25 | OTP dispatch, credential harvesting, dynamic code loading |
 | Network IOCs | 20 | C2 servers, Telegram bot exfil channels, hardcoded IPs |
 | Obfuscation | 10 | Encrypted payloads, code hiding techniques |
-| Impersonation | 10 | SBI, HDFC, ICICI, PayTM, UPI, BHIM + 30 more brands |
+| Impersonation | 10 | BOI, HDFC, ICICI, PayTM, UPI, BHIM + 30 more brands |
 | **Total** | **100** | **Critical ≥75 · High ≥50 · Medium ≥25 · Low ≥1 · Clean = 0** |
 
 Each fired rule links back to its evidence (the permission name, the API string in DEX, the matched brand keyword) so analysts can verify findings independently.
@@ -171,8 +171,8 @@ Go to `http://localhost:8501` → **Upload & Triage** → Drop an APK from a cus
 Or via API:
 ```bash
 curl -X POST http://localhost:8000/api/v1/apks \
-  -F "file=@suspicious_sbi_update.apk" \
-  -F "suspected_brand=SBI" \
+  -F "file=@suspicious_boi_update.apk" \
+  -F "suspected_brand=BOI" \
   -F "source_channel=WhatsApp"
 ```
 

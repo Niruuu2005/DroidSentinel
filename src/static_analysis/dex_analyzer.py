@@ -80,7 +80,7 @@ BANK_BRAND_KEYWORDS = [
     "hsbc", "barclays", "santander", "deutsche", "bnpparibas",
     "commerzbank", "credit-suisse",
     # Indian banking
-    "sbi", "statebank", "hdfc", "icici", "axis", "kotak",
+    "hdfc", "icici", "axis", "kotak",
     "pnb", "punjab national", "canara", "bankofbaroda", "ubi",
     "unionbank", "boi", "bankofindia", "idfc", "yesbank",
     "paytm", "phonepe", "gpay", "googlepay", "bharatpe",

@@ -23,7 +23,7 @@ from src.genai.report_compiler import compile_report
 
 TROJAN_MANIFEST = b"""<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.fraud.sbi.fake"
+    package="com.fraud.boi.fake"
     android:versionCode="1"
     android:versionName="1.0">
 
@@ -38,7 +38,7 @@ TROJAN_MANIFEST = b"""<?xml version="1.0" encoding="utf-8"?>
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
-    <application android:label="SBI Mobile Banking" android:icon="@mipmap/ic_launcher">
+    <application android:label="Bank of India Mobile Banking" android:icon="@mipmap/ic_launcher">
         <activity android:name=".FakeLoginActivity" android:exported="true"/>
 
         <service android:name=".A11ySpyService"
@@ -98,11 +98,11 @@ def _build_mock_apk(manifest_bytes: bytes, dex_payload: bytes) -> str:
 
 
 TROJAN_DEX = (
-    "https://panel.fraudops.ru/gate.php?victim=SBI_INDIA "
+    "https://panel.fraudops.ru/gate.php?victim=BOI_INDIA "
     "bot9876543210:AAFakeLongBotTokenStringHere12345 "
     "sendTextMessage SmsManager AccessibilityService onAccessibilityEvent "
     "DexClassLoader loadClass TYPE_SYSTEM_ALERT "
-    "Login to SBI Internet Banking secure verification UPI BHIM PayTM "
+    "Login to BOI Internet Banking secure verification UPI BHIM PayTM "
     "aB3xQ9zL1mK7wR2pT8vN5sY0cF4jG6hD "
     "getInstalledPackages DevicePolicyManager ClipboardManager"
 ).encode("ascii")
@@ -137,7 +137,7 @@ class TestBankingTrojanFullPipeline:
             ai_result=cls.ai,
             analysis_id="test-trojan-e2e",
             sample_sha256="deadbeef" * 8,
-            file_name="sbi_fake.apk"
+            file_name="boi_fake.apk"
         )
 
     @classmethod
@@ -146,7 +146,7 @@ class TestBankingTrojanFullPipeline:
 
     # Manifest checks
     def test_manifest_package_name(self):
-        assert self.manifest["package_name"] == "com.fraud.sbi.fake"
+        assert self.manifest["package_name"] == "com.fraud.boi.fake"
 
     def test_manifest_risky_permissions_detected(self):
         perm_names = {p["name"] for p in self.manifest["permissions"]}
@@ -182,7 +182,7 @@ class TestBankingTrojanFullPipeline:
 
     def test_dex_bank_impersonation_detected(self):
         imp = self.dex["bank_impersonation"]
-        assert "sbi" in imp
+        assert "boi" in imp
         assert "upi" in imp
 
     # Scoring checks
@@ -214,7 +214,7 @@ class TestBankingTrojanFullPipeline:
         assert "CRITICAL" in self.report.upper() or "Critical" in self.report
 
     def test_report_contains_package_name(self):
-        assert "com.fraud.sbi.fake" in self.report
+        assert "com.fraud.boi.fake" in self.report
 
     def test_report_contains_ioc_section(self):
         assert "Network IOCs" in self.report or "IOC" in self.report
