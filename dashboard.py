@@ -1,7 +1,7 @@
 """
-BOI Cybersecurity APK Analysis Dashboard — Sprints 43-44
-Streamlit UI: Upload portal, scan status tracker, severity badges, risk score
-breakdown charts, IOC tables, and findings viewer.
+DroidSentinel — Banking Fraud APK Triage Dashboard
+Streamlit UI: APK intake from customer complaints, fraud classification,
+explainable risk scoring, IOC evidence tables, and SOC action reports.
 """
 
 import io
@@ -18,8 +18,8 @@ from typing import Optional, Dict, Any
 API_BASE = "http://localhost:8000"
 
 st.set_page_config(
-    page_title="BOI CyberSec · APK Analyzer",
-    page_icon="🔐",
+    page_title="DroidSentinel · Banking Fraud APK Triage",
+    page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -151,6 +151,15 @@ def category_bar_chart(category_scores: Dict[str, float]) -> go.Figure:
     cats = list(category_scores.keys())
     caps = {"permissions": 20, "components": 15, "code": 25,
             "network": 20, "obfuscation": 10, "impersonation": 10}
+    # Bank-fraud-centric labels
+    fraud_labels = {
+        "permissions": "OTP/SMS Risk",
+        "components": "Persistence",
+        "code": "Fraud APIs",
+        "network": "C2 Channels",
+        "obfuscation": "Evasion",
+        "impersonation": "Brand Spoof",
+    }
     vals = [category_scores.get(c, 0) for c in cats]
     cap_vals = [caps.get(c, 10) for c in cats]
     pcts = [v / cap * 100 if cap else 0 for v, cap in zip(vals, cap_vals)]
@@ -160,7 +169,7 @@ def category_bar_chart(category_scores: Dict[str, float]) -> go.Figure:
 
     fig = go.Figure()
     fig.add_trace(go.Bar(
-        x=[c.capitalize() for c in cats],
+        x=[fraud_labels.get(c, c.capitalize()) for c in cats],
         y=vals,
         marker_color=colors,
         text=[f"{v:.0f}/{cap}" for v, cap in zip(vals, cap_vals)],
@@ -171,7 +180,7 @@ def category_bar_chart(category_scores: Dict[str, float]) -> go.Figure:
         paper_bgcolor="#0f0f1a",
         plot_bgcolor="#1e1e2e",
         font=dict(color="white"),
-        title=dict(text="Score by Category", font=dict(color="#ccc", size=14)),
+        title=dict(text="Fraud Evidence by Category", font=dict(color="#ccc", size=14)),
         xaxis=dict(showgrid=False),
         yaxis=dict(showgrid=True, gridcolor="#333", range=[0, 30]),
         height=280,
@@ -192,11 +201,12 @@ def api_health() -> bool:
 # ─── Sidebar ─────────────────────────────────────────────────────────────────
 
 with st.sidebar:
-    st.image("https://via.placeholder.com/200x60/0f0c29/ffffff?text=BOI+CyberSec", use_column_width=True)
+    st.markdown("### 🛡️ DroidSentinel")
+    st.caption("Banking Fraud APK Triage")
     st.markdown("---")
     page = st.radio(
         "Navigation",
-        ["🔍 Upload & Analyze", "📊 Results Viewer", "📋 Report Viewer"],
+        ["📤 APK Intake & Triage", "🏦 Fraud Analysis Results", "📋 SOC Report"],
         label_visibility="collapsed"
     )
     st.markdown("---")
@@ -204,14 +214,19 @@ with st.sidebar:
     status_color = "🟢" if health else "🔴"
     st.markdown(f"**API Status:** {status_color} {'Online' if health else 'Offline'}")
     st.caption(f"API: `{API_BASE}`")
+    st.markdown("---")
+    st.markdown("**Target Scenarios:**")
+    st.markdown("- 🔴 Fake Banking Apps")
+    st.markdown("- 🟠 OTP-Stealing Trojans")
+    st.markdown("- 🟡 UPI/KYC Impersonation")
 
 
 # ─── Header ───────────────────────────────────────────────────────────────────
 
 st.markdown("""
 <div class="main-header">
-  <h1>🔐 APK Static Analysis Platform</h1>
-  <p>Bank of India Cybersecurity — Fraud & Malware Detection System · Iteration 1</p>
+  <h1>🛡️ DroidSentinel — Banking Fraud APK Triage</h1>
+  <p>From suspicious APK to analyst decision in under 60 seconds · Explainable AI-powered fraud classification</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -220,8 +235,9 @@ st.markdown("""
 # PAGE: Upload & Analyze — Sprint 43
 # ═══════════════════════════════════════════════════════════════════════════════
 
-if "Upload" in page:
-    st.subheader("📤 Upload APK for Analysis")
+if "Intake" in page:
+    st.subheader("📤 APK Intake — Triage a Suspicious App")
+    st.caption("Upload an APK from a customer complaint, phishing link, or SOC escalation")
 
     col1, col2 = st.columns([3, 2])
 
@@ -240,10 +256,10 @@ if "Upload" in page:
                 ["WhatsApp", "SMS", "Email", "Telegram", "Play Store", "Third-party", "Unknown"],
                 index=6
             )
-            suspected_brand = st.text_input("Suspected Impersonated Brand", placeholder="SBI, HDFC, PayTM...")
+            suspected_brand = st.text_input("Suspected Impersonated Brand", placeholder="BOI, HDFC, PayTM...")
             complaint_id = st.text_input("Complaint ID (optional)", placeholder="CMP-2024-XXXXX")
 
-        if st.button("🚀 Run Analysis", type="primary", use_container_width=True):
+        if st.button("🛡️ Triage APK Now", type="primary", use_container_width=True):
             if uploaded_file is None:
                 st.error("Please upload an APK file first.")
             elif not health:
@@ -283,7 +299,7 @@ if "Upload" in page:
                                 time.sleep(2)
 
                             if current == "completed":
-                                status_placeholder.success("✅ Analysis complete! Switch to **Results Viewer** to see findings.")
+                                status_placeholder.success("✅ Triage complete! Switch to **Fraud Analysis Results** to see fraud classification and evidence.")
                             else:
                                 status_placeholder.warning(f"⚠️ Analysis status: {current}")
                         else:
@@ -294,30 +310,30 @@ if "Upload" in page:
                         st.error(f"Unexpected error: {e}")
 
     with col2:
-        st.markdown("### ℹ️ What We Detect")
+        st.markdown("### 🏦 Banking Fraud Detection")
         st.markdown("""
-        | Category | Examples |
+        | Fraud Signal | What DroidSentinel Checks |
         |----------|---------|
-        | 🔒 Permissions | SMS read/send, accessibility, overlay |
-        | 📦 Components | Exported receivers, boot persistence |
-        | ⚙️ DEX APIs | DexClassLoader, sendTextMessage |
-        | 🌐 IOCs | C2 URLs, IPs, Telegram bots |
-        | 🏦 Impersonation | SBI, HDFC, PayTM keywords |
-        | 🔐 Obfuscation | High-entropy strings, short names |
+        | 🔴 OTP Theft | SMS intercept permissions + send APIs |
+        | 🟠 Overlay Phish | Login screen overlay + exported activities |
+        | 🟡 Credential Harvest | Accessibility abuse + clipboard capture |
+        | 🌐 C2 Channels | Telegram bots, hardcoded IPs, exfil URLs |
+        | 🏦 Brand Spoof | BOI, HDFC, ICICI, UPI, BHIM + 30 brands |
+        | 🔐 Evasion | Code obfuscation, dynamic loading |
         """)
 
-        st.markdown("### 🎯 Severity Bands")
-        for sev, color, rng in [
-            ("Critical", "#FF1744", "75-100"),
-            ("High",     "#FF6D00", "50-74"),
-            ("Medium",   "#FFD600", "25-49"),
-            ("Low",      "#00C853", "1-24"),
-            ("Clean",    "#69F0AE", "0"),
+        st.markdown("### 🎯 Fraud Severity → SOC Action")
+        for sev, color, rng, action in [
+            ("Critical", "#FF1744", "75-100", "Block immediately, alert customers"),
+            ("High",     "#FF6D00", "50-74",  "Escalate to cyber cell"),
+            ("Medium",   "#FFD600", "25-49",  "Flag for analyst review"),
+            ("Low",      "#00C853", "1-24",   "Log and monitor"),
+            ("Clean",    "#69F0AE", "0",      "No action required"),
         ]:
             st.markdown(
                 f'<div style="display:flex;align-items:center;gap:10px;margin:4px 0">'
                 f'<div style="width:14px;height:14px;background:{color};border-radius:3px"></div>'
-                f'<b>{sev}</b> — Score {rng}</div>',
+                f'<b>{sev}</b> ({rng}) — {action}</div>',
                 unsafe_allow_html=True
             )
 
@@ -326,8 +342,9 @@ if "Upload" in page:
 # PAGE: Results Viewer — Sprint 44
 # ═══════════════════════════════════════════════════════════════════════════════
 
-elif "Results" in page:
-    st.subheader("📊 Analysis Results")
+elif "Fraud" in page:
+    st.subheader("🏦 Fraud Analysis Results")
+    st.caption("Explainable fraud classification with traceable evidence")
 
     # Analysis ID input
     default_id = st.session_state.get("last_analysis_id", "")
@@ -380,11 +397,11 @@ elif "Results" in page:
     confidence = risk.get("confidence") or 0.0
 
     with r1c1:
-        st.metric("Risk Score", f"{score}/100")
+        st.metric("Fraud Score", f"{score}/100")
     with r1c2:
         st.metric("Severity", severity)
     with r1c3:
-        st.metric("Classification", classification)
+        st.metric("Fraud Type", classification)
     with r1c4:
         st.metric("Confidence", f"{confidence:.0%}")
     with r1c5:
@@ -419,7 +436,7 @@ elif "Results" in page:
             st.info("No metadata available.")
 
     with col_ioc:
-        st.markdown("#### 🕵️ Network IOCs")
+        st.markdown("#### 🕵️ C2 & Exfiltration IOCs")
         iocs = findings_data.get("iocs", [])
         if iocs:
             ioc_df = pd.DataFrame(iocs)
@@ -428,7 +445,7 @@ elif "Results" in page:
             st.success("No network IOCs detected.")
 
     # ── Row 4: Fired rules ────────────────────────────────────────────────────
-    st.markdown("#### 📏 Fired Detection Rules")
+    st.markdown("#### 📏 Fired Fraud Detection Rules")
     rules = findings_data.get("fired_rules", [])
     if rules:
         col_a, col_b, col_c = st.columns(3)
@@ -437,21 +454,38 @@ elif "Results" in page:
     else:
         st.success("No detection rules fired.")
 
-    # ── Severity badge display ────────────────────────────────────────────────
+    # ── Fraud verdict with SOC action ──────────────────────────────────────────
+    soc_actions = {
+        "Banking Trojan": "⚠️ Block distribution, alert customers, escalate to cyber cell",
+        "OTP Interceptor": "⚠️ Disable OTP auth for affected accounts, notify customers",
+        "Overlay Phishing App": "⚠️ Block C2 domains, issue customer advisory",
+        "UPI/KYC Fraud App": "⚠️ Block UPI handles, alert payment gateway, notify NPCI",
+        "UPI Impersonation App": "🔴 Brand abuse takedown, UPI ecosystem alert",
+        "SMS Exfiltrator": "🔴 Hunt compromised accounts, block exfil channels",
+        "Fake Banking App": "🔴 Takedown request, customer advisory, escalate",
+        "Spyware": "🔴 Assess data exposure, report to CERT-In",
+        "Dropper / Loader": "🟠 Dynamic analysis required, quarantine sample",
+        "Banking Impersonation App": "🟠 Brand abuse takedown, customer advisory",
+        "Suspicious / Unclassified": "🟡 Analyst manual inspection required",
+        "Benign": "✅ No action required",
+    }
+    action = soc_actions.get(classification, "🟡 Analyst review required")
     st.markdown("---")
     st.markdown(
-        f"**Overall Verdict:** {severity_badge(severity)} &nbsp;&nbsp; "
-        f"**Classification:** `{classification}`",
+        f"**Fraud Verdict:** {severity_badge(severity)} &nbsp;&nbsp; "
+        f"**Classification:** `{classification}` &nbsp;&nbsp; "
+        f"**SOC Action:** {action}",
         unsafe_allow_html=True
     )
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PAGE: Report Viewer — Sprint 44 (report download)
+# PAGE: SOC Report — Sprint 44 (report download)
 # ═══════════════════════════════════════════════════════════════════════════════
 
-elif "Report" in page:
-    st.subheader("📋 Markdown Report Viewer")
+elif "SOC" in page:
+    st.subheader("📋 SOC Analyst Report")
+    st.caption("AI-generated fraud investigation report with executive summary and recommended actions")
 
     default_id = st.session_state.get("last_analysis_id", "")
     analysis_id = st.text_input("Analysis ID", value=default_id)

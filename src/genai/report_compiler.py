@@ -1,7 +1,7 @@
 """
 Markdown Report Compiler — Sprint 42
-Assembles static analysis evidence and Gemini AI summaries into a
-structured Markdown report suitable for analyst review and export.
+Assembles static analysis evidence and Gemini AI fraud analysis into a
+structured SOC investigation report for bank fraud/cyber teams.
 """
 
 import datetime
@@ -50,9 +50,9 @@ def compile_report(
 
     lines: List[str] = []
 
-    # ── Header ──────────────────────────────────────────────────────────────
+    # ── Header ────────────────────────────────────────────────────────────────────────
     lines += [
-        f"# 📋 APK Static Analysis Report",
+        f"# 🛡️ Banking Fraud APK Triage Report",
         f"",
         f"> **Generated:** {now}  ",
         f"> **Analysis ID:** `{analysis_id}`  ",
@@ -63,27 +63,45 @@ def compile_report(
         f"",
     ]
 
-    # ── Risk Summary Card ───────────────────────────────────────────────────
+    # ── Fraud Verdict Card ───────────────────────────────────────────────────────────
+    # Map classification to SOC action
+    soc_actions = {
+        "Banking Trojan": "⚠️ IMMEDIATE: Block distribution, alert affected customers, escalate to cyber cell",
+        "OTP Interceptor": "⚠️ IMMEDIATE: Disable OTP-based auth for affected accounts, notify customers",
+        "Overlay Phishing App": "⚠️ IMMEDIATE: Block C2 domains, issue customer advisory",
+        "UPI/KYC Fraud App": "⚠️ IMMEDIATE: Block UPI handles, alert payment gateway, notify NPCI",
+        "UPI Impersonation App": "🔴 URGENT: Brand abuse takedown, UPI ecosystem alert, customer advisory",
+        "SMS Exfiltrator": "🔴 URGENT: Hunt for compromised accounts, block exfil channels",
+        "Spyware": "🔴 URGENT: Assess customer data exposure, report to CERT-In",
+        "Fake Banking App": "🔴 URGENT: Takedown request, customer advisory, escalate to cyber cell",
+        "Dropper / Loader": "🟠 ESCALATE: Dynamic analysis required, quarantine sample",
+        "Banking Impersonation App": "🟠 ESCALATE: Brand abuse takedown, customer advisory",
+        "Suspicious / Unclassified": "🟡 REVIEW: Analyst manual inspection required",
+        "Benign": "✅ No action required",
+    }
+    recommended_action = soc_actions.get(cls, "🟡 REVIEW: Analyst manual inspection required")
+
     lines += [
-        f"## ⚠️ Risk Summary",
+        f"## ⚠️ Fraud Verdict",
         f"",
         f"| Field | Value |",
         f"|-------|-------|",
         f"| **App Name** | {app} |",
         f"| **Package** | `{pkg}` |",
-        f"| **Risk Score** | **{score}/100** |",
+        f"| **Fraud Risk Score** | **{score}/100** |",
         f"| **Severity** | {_severity_badge(sev)} |",
-        f"| **Classification** | {cls} |",
+        f"| **Fraud Classification** | {cls} |",
         f"| **Confidence** | {conf:.0%} |",
+        f"| **Recommended SOC Action** | {recommended_action} |",
         f"",
-        f"### Score Breakdown",
+        f"### Evidence-Based Score Breakdown",
         f"```",
-        _risk_bar(cat.get("permissions",   0), 20, "Permissions"),
-        _risk_bar(cat.get("components",    0), 15, "Components"),
-        _risk_bar(cat.get("code",          0), 25, "Code/APIs"),
-        _risk_bar(cat.get("network",       0), 20, "Network IOCs"),
-        _risk_bar(cat.get("obfuscation",   0), 10, "Obfuscation"),
-        _risk_bar(cat.get("impersonation", 0), 10, "Impersonation"),
+        _risk_bar(cat.get("permissions",   0), 20, "OTP/SMS Risk"),
+        _risk_bar(cat.get("components",    0), 15, "Persistence"),
+        _risk_bar(cat.get("code",          0), 25, "Fraud APIs"),
+        _risk_bar(cat.get("network",       0), 20, "C2 Channels"),
+        _risk_bar(cat.get("obfuscation",   0), 10, "Evasion"),
+        _risk_bar(cat.get("impersonation", 0), 10, "Brand Spoof"),
         f"```",
         f"",
         f"---",
@@ -110,7 +128,7 @@ def compile_report(
     perms = manifest_result.get("permissions", [])
     risky_perms = [p for p in perms if p.get("risk_level") in ("critical", "high", "medium")]
     if risky_perms:
-        lines += [f"## 🔒 Risky Permissions ({len(risky_perms)})", f""]
+        lines += [f"## 🔒 Dangerous Permissions — Fraud Capability ({len(risky_perms)})", f""]
         for p in sorted(risky_perms, key=lambda x: ["critical","high","medium","low"].index(x.get("risk_level","low"))):
             icon = {"critical": "🔴", "high": "🟠", "medium": "🟡"}.get(p["risk_level"], "⚪")
             lines.append(f"- {icon} `{p['name']}` — **{p['risk_level'].upper()}**")
@@ -124,13 +142,13 @@ def compile_report(
            c.get("is_accessibility_service") or c.get("is_exported")
     ]
     if risky_comps:
-        lines += [f"## 📦 Risky Components ({len(risky_comps)})", f""]
+        lines += [f"## 📦 Persistence & Attack Components ({len(risky_comps)})", f""]
         for c in risky_comps:
             flags = []
-            if c.get("is_sms_receiver"):         flags.append("📨 SMS Receiver")
-            if c.get("is_boot_receiver"):         flags.append("🔄 Boot Receiver")
-            if c.get("is_accessibility_service"): flags.append("♿ Accessibility Service")
-            if c.get("is_exported"):              flags.append("🌐 Exported")
+            if c.get("is_sms_receiver"):         flags.append("📨 SMS Interceptor")
+            if c.get("is_boot_receiver"):         flags.append("🔄 Boot Persistence")
+            if c.get("is_accessibility_service"): flags.append("♿ Accessibility Abuse")
+            if c.get("is_exported"):              flags.append("🌐 Exposed to Exploitation")
             tag = " | ".join(flags) if flags else "Exported (no permission)"
             lines.append(f"- `{c['name']}` ({c['type']}) — {tag}")
         lines += [f"", f"---", f""]
@@ -138,7 +156,7 @@ def compile_report(
     # ── DEX / Code Findings ─────────────────────────────────────────────────
     apis = dex_result.get("sensitive_apis", [])
     if apis:
-        lines += [f"## ⚙️ Sensitive APIs in DEX ({len(apis)})", f""]
+        lines += [f"## ⚙️ Fraud-Relevant APIs in DEX ({len(apis)})", f""]
         for api in apis:
             lines.append(f"- `{api}`")
         lines += [f"", f"---", f""]
@@ -147,15 +165,15 @@ def compile_report(
     iocs = dex_result.get("iocs", {})
     ioc_lines = []
     for url in iocs.get("urls", []):
-        ioc_lines.append(f"- 🌐 URL: `{url}`")
+        ioc_lines.append(f"- 🌐 C2/Exfil URL: `{url}`")
     for ip in iocs.get("ips", []):
-        ioc_lines.append(f"- 📡 IP: `{ip}`")
+        ioc_lines.append(f"- 📡 Suspicious IP: `{ip}`")
     for bot in iocs.get("telegram_bots", []):
-        ioc_lines.append(f"- 📲 Telegram: `{bot}`")
+        ioc_lines.append(f"- 📲 Telegram C2: `{bot}`")
     for email in iocs.get("emails", []):
-        ioc_lines.append(f"- 📧 Email: `{email}`")
+        ioc_lines.append(f"- 📧 Exfil Email: `{email}`")
     if ioc_lines:
-        lines += [f"## 🕵️ Network IOCs ({len(ioc_lines)})", f""]
+        lines += [f"## 🕵️ C2 & Exfiltration Infrastructure ({len(ioc_lines)})", f""]
         lines += ioc_lines
         lines += [f"", f"---", f""]
 
@@ -163,9 +181,11 @@ def compile_report(
     bank_hits = dex_result.get("bank_impersonation", [])
     if bank_hits:
         lines += [
-            f"## 🏦 Bank/Fintech Brand Impersonation",
+            f"## 🏦 Targeted Bank/Fintech Brands",
             f"",
-            f"Matched brands: " + ", ".join(f"`{b}`" for b in bank_hits),
+            f"This APK impersonates or references the following financial brands: " + ", ".join(f"`{b}`" for b in bank_hits),
+            f"",
+            f"**Fraud implication:** Customers of these institutions are the likely targets.",
             f"",
             f"---",
             f"",
@@ -186,19 +206,19 @@ def compile_report(
             f"",
         ]
 
-    # ── AI Summaries ────────────────────────────────────────────────────────
+    # ── AI-Powered Fraud Analysis ──────────────────────────────────────────────────
     lines += [
-        f"## 🤖 AI-Assisted Analysis",
+        f"## 🤖 AI-Powered Fraud Investigation (Gemini)",
         f"",
-        f"### Executive Summary",
+        f"### Executive Summary (for Fraud Managers)",
         f"",
         ai_result.get("executive", "_Not available_"),
         f"",
-        f"### Technical Narrative",
+        f"### Technical Fraud Analysis (for SOC Analysts)",
         f"",
         ai_result.get("technical", "_Not available_"),
         f"",
-        f"### Recommendations",
+        f"### SOC Action List",
         f"",
         ai_result.get("recommendations", "_Not available_"),
         f"",
@@ -210,7 +230,7 @@ def compile_report(
     fired = risk_result.get("fired_rules", [])
     if fired:
         lines += [
-            f"## 📏 Fired Detection Rules ({len(fired)})",
+            f"## 📏 Fired Fraud Detection Rules ({len(fired)})",
             f"",
         ]
         for rule in fired:
@@ -219,8 +239,8 @@ def compile_report(
 
     lines += [
         f"---",
-        f"*Report generated by BOI Cybersecurity APK Analysis Platform. "
-        f"AI summaries are machine-assisted; always verify findings manually.*",
+        f"*Report generated by DroidSentinel — Banking Fraud APK Triage System. "
+        f"AI summaries are evidence-grounded; always verify findings with your SOC team before taking action.*",
     ]
 
     return "\n".join(lines)

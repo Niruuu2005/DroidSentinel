@@ -288,7 +288,7 @@ MOCK_FRIDA_EVENTS = [
         "hook": "onNotificationPosted",
         "category": "notification",
         "severity": "High",
-        "args": {"package": "com.sbi.lotusintouch", "title": "SBI Alert", "text": "OTP: 834521 for login"},
+        "args": {"package": "com.boi.lotusintouch", "title": "Bank of India Alert", "text": "OTP: 834521 for login"},
         "ts_ms": 2050,
     },
 ]

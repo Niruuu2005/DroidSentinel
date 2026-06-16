@@ -11,7 +11,7 @@ except ImportError:
 
 class Settings(BaseModel):
     # App General Settings
-    APP_NAME: str = "Generative AI APK Risk Analysis Platform"
+    APP_NAME: str = "DroidSentinel — Banking Fraud APK Triage System"
     DEBUG: bool = True
     
     # DB Settings

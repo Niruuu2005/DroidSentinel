@@ -37,7 +37,7 @@ DUMMY_CONTACTS = [
 
 DUMMY_DOCUMENTS = [
     ("Documents/aadhaar_sample.txt", "AADHAAR: 1234 5678 9012\nName: Test User\nDOB: 01-01-1990"),
-    ("Documents/bank_statement.txt", "Account: XXXX1234\nBalance: INR 50,000\nBank: SBI"),
+    ("Documents/bank_statement.txt", "Account: XXXX1234\nBalance: INR 50,000\nBank: Bank of India"),
     ("Pictures/profile_photo.txt",   "[MOCK PNG DATA - not a real image]"),
     ("Downloads/otp_backup.txt",     "Backup OTPs: 834521, 192847, 759283"),
 ]
@@ -92,7 +92,7 @@ class SandboxSimulator:
 
         for otp in otp_pool:
             sender = "+919000000000"
-            message = f"Your OTP for SBI NetBanking is {otp}. Valid for 5 minutes. Do not share."
+            message = f"Your OTP for Bank of India NetBanking is {otp}. Valid for 5 minutes. Do not share."
             success = self.adb.send_mock_sms(sender, message)
             injected.append({"sender": sender, "message": message, "otp": otp, "sent": success})
             logger.info(f"[Simulator] Injected SMS OTP={otp} success={success}")
@@ -216,7 +216,7 @@ class SandboxSimulator:
 
     # ── Sprint 72: UI Automator form interaction ──────────────────────────────
 
-    def interact_with_login_form(self, username: str = "testuser@sbi.co.in", password: str = "Test@1234") -> bool:
+    def interact_with_login_form(self, username: str = "testuser@bankofindia.co.in", password: str = "Test@1234") -> bool:
         """
         Sprint 72: Simulate a user typing into login/OTP input fields.
         Uses ADB input text to simulate keyboard entry.

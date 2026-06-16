@@ -1,18 +1,21 @@
-# Risk Scoring Engine Rules
+# DroidSentinel — Banking Fraud Detection Rules
 # ─────────────────────────────────────────────────────────────────────────────
+# Bank-specific fraud ontology: each rule maps a technical indicator to a
+# banking fraud capability (OTP theft, credential harvest, brand spoof, etc.)
+#
 # Each rule has:
 #   name        - unique identifier
-#   category    - scoring bucket (permissions | components | code | network | obfuscation | impersonation)
-#   description - human-readable description
+#   category    - fraud scoring bucket (permissions | components | code | network | obfuscation | impersonation)
+#   description - human-readable fraud-impact description
 #   weight      - raw score contribution when matched
 #
 # Category caps (enforced by the scoring engine):
-#   permissions   → max 20
-#   components    → max 15
-#   code          → max 25
-#   network       → max 20
-#   obfuscation   → max 10
-#   impersonation → max 10
+#   permissions   → max 20  (OTP/SMS interception risk)
+#   components    → max 15  (persistence & attack surface)
+#   code          → max 25  (fraud API usage)
+#   network       → max 20  (C2 & exfiltration channels)
+#   obfuscation   → max 10  (evasion techniques)
+#   impersonation → max 10  (bank brand targeting)
 # Total max: 100  →  severity bands defined in severity_bands section
 
 rules:
@@ -21,27 +24,27 @@ rules:
 
   - name: perm_read_sms
     category: permissions
-    description: "App requests READ_SMS — can silently harvest incoming OTP messages."
+    description: "App requests READ_SMS — can silently harvest incoming OTP messages for bank account takeover."
     weight: 8
 
   - name: perm_receive_sms
     category: permissions
-    description: "App requests RECEIVE_SMS — receives SMS events in real-time."
+    description: "App requests RECEIVE_SMS — intercepts bank OTP/transaction alerts in real-time."
     weight: 8
 
   - name: perm_bind_accessibility
     category: permissions
-    description: "App requests BIND_ACCESSIBILITY_SERVICE — can simulate clicks and read screen content."
+    description: "App requests BIND_ACCESSIBILITY_SERVICE — can simulate clicks on banking apps and read credentials from screen."
     weight: 10
 
   - name: perm_send_sms
     category: permissions
-    description: "App requests SEND_SMS — can dispatch texts to premium numbers or forward OTPs."
+    description: "App requests SEND_SMS — can forward OTPs to attacker or send to premium numbers for financial fraud."
     weight: 6
 
   - name: perm_system_alert_window
     category: permissions
-    description: "App requests SYSTEM_ALERT_WINDOW — overlay phishing attacks."
+    description: "App requests SYSTEM_ALERT_WINDOW — enables overlay attacks to mimic bank login screens."
     weight: 6
 
   - name: perm_record_audio
@@ -113,7 +116,7 @@ rules:
 
   - name: comp_sms_receiver
     category: components
-    description: "App declares a broadcast receiver listening for SMS_RECEIVED intent."
+    description: "App declares a broadcast receiver for SMS_RECEIVED — intercepts bank OTP and transaction alerts."
     weight: 8
 
   - name: comp_boot_receiver
@@ -123,19 +126,19 @@ rules:
 
   - name: comp_accessibility_service
     category: components
-    description: "App declares an accessibility service — enables gesture injection and screen reading."
+    description: "App declares an accessibility service — can automate actions in banking apps and steal credentials from screen."
     weight: 10
 
   # ── Code / API Behavior (Sprint 34) ───────────────────────────────────────
 
   - name: code_send_sms_api
     category: code
-    description: "DEX strings include sendTextMessage — direct SMS dispatching call."
+    description: "DEX strings include sendTextMessage — can forward intercepted OTPs to attacker."
     weight: 8
 
   - name: code_accessibility_api
     category: code
-    description: "DEX strings include AccessibilityService / onAccessibilityEvent."
+    description: "DEX strings include AccessibilityService — can read and automate actions in banking/UPI apps."
     weight: 8
 
   - name: code_dex_classloader
@@ -192,7 +195,7 @@ rules:
 
   - name: net_telegram_c2
     category: network
-    description: "Telegram bot token or t.me link found — common banking trojan C2 channel."
+    description: "Telegram bot token or t.me link found — common channel for exfiltrating stolen OTPs and credentials."
     weight: 10
 
   - name: net_suspicious_email
@@ -221,7 +224,7 @@ rules:
 
   - name: imp_bank_brand
     category: impersonation
-    description: "Banking or payment brand keyword found in DEX strings (impersonation attempt)."
+    description: "Banking or fintech brand keyword found in DEX strings — indicates this APK targets customers of specific financial institutions."
     weight: 10
 
 severity_bands:

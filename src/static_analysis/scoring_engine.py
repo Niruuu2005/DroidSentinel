@@ -1,8 +1,8 @@
 """
-Risk Scoring Engine — Sprints 30-38
-Loads YAML rules, aggregates per-category scores with caps, computes total
-risk score 0-100, maps to severity band, and writes a confidence score based
-on the number of evidence sources that fired.
+Fraud Risk Scoring Engine — Sprints 30-38
+Loads YAML rules, aggregates per-category fraud scores with caps, computes total
+risk score 0-100, maps to severity band, and assigns a banking fraud classification
+tag based on the strongest signal combination.
 """
 
 import os
@@ -38,7 +38,7 @@ def get_rule(name: str) -> Optional[Dict[str, Any]]:
 # ─── Category Score Calculators (Sprints 32-36) ──────────────────────────────
 
 class RiskCalculator:
-    """Aggregates sub-scores from each analysis module into a total risk score."""
+    """Aggregates fraud evidence from each analysis module into an explainable total risk score."""
 
     def __init__(self):
         config = _load_rules()
@@ -318,18 +318,28 @@ class RiskCalculator:
             "android.permission.CAMERA" in perms
         )
 
+        # UPI / KYC impersonation (Scenario 3)
+        upi_keywords = {"upi", "bhim", "phonepe", "gpay", "googlepay", "paytm", "bharatpe"}
+        has_upi_impersonation = bool(upi_keywords & {b.lower() for b in bank_hits})
+
         if bank_hits and sms_trojan and overlay:
             return "Banking Trojan"
         if bank_hits and sms_trojan:
             return "OTP Interceptor"
         if bank_hits and overlay:
             return "Overlay Phishing App"
+        if has_upi_impersonation and (sms_trojan or overlay):
+            return "UPI/KYC Fraud App"
+        if has_upi_impersonation:
+            return "UPI Impersonation App"
         if sms_trojan and telegram:
             return "SMS Exfiltrator"
         if spyware:
             return "Spyware"
         if "DexClassLoader" in apis:
             return "Dropper / Loader"
+        if bank_hits and score >= 40:
+            return "Fake Banking App"
         if bank_hits:
             return "Banking Impersonation App"
         if score >= 50:

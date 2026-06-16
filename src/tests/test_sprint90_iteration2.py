@@ -37,7 +37,7 @@ from src.dynamic_analysis.sandbox_orchestrator import SandboxOrchestrator
 # ─── Fixtures ────────────────────────────────────────────────────────────────
 
 MOCK_LOGCAT_LINES = MockADBResponses.LOGCAT_SAMPLE.splitlines()
-MOCK_PACKAGE = "com.fraud.sbi.fake"
+MOCK_PACKAGE = "com.fraud.boi.fake"
 MOCK_ANALYSIS_ID = "test-dynamic-90"
 
 
